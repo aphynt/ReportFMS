@@ -44,6 +44,17 @@
                         <td class="ops-v5-total-green">{{ number_format($report['totals']['mud_volume'], 0, ',', '.') }}</td>
                         <td class="ops-v5-total-navy">-</td>
                     </tr>
+                    <tr class="ops-v5-total ops-v5-daily-total">
+                        <td class="ops-v5-total-navy">Total per Hari</td>
+                        <td class="ops-v5-total-blue">{{ number_format($report['daily_totals']['avg_distance_ob'], 2, '.', '') }}</td>
+                        <td class="ops-v5-total-blue">{{ $report['daily_totals']['ob_hd'] }}</td>
+                        <td class="ops-v5-total-blue ops-v5-ritasi-value">{{ $report['daily_totals']['ob_trip'] }}</td>
+                        <td class="ops-v5-total-blue">{{ number_format($report['daily_totals']['ob_volume'], 0, ',', '.') }}</td>
+                        <td class="ops-v5-total-green">{{ $report['daily_totals']['mud_hd'] }}</td>
+                        <td class="ops-v5-total-green ops-v5-ritasi-value">{{ $report['daily_totals']['mud_trip'] }}</td>
+                        <td class="ops-v5-total-green">{{ number_format($report['daily_totals']['mud_volume'], 0, ',', '.') }}</td>
+                        <td class="ops-v5-total-navy">-</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -66,7 +77,7 @@
                         @endphp
                         @foreach($items as $idx => $row)
                             <tr class="{{ $idx === 0 ? 'ops-v5-group-start' : '' }}">
-                                {{-- Data Material/Area dicetak pada SETIAP baris. Ini disengaja agar tidak hilang pada html2canvas. --}}
+
                                 <td style="background-color:{{ $v3Bg }}!important;color:#fff!important;font-weight:800!important;">{{ $material }}</td>
                                 <td style="background-color:#eaf5fc!important;color:#102e4e!important;font-weight:800!important;">{{ $area }}</td>
                                 <td>EX{{ $row['ex'] }}</td>
@@ -183,6 +194,7 @@
 #ops-report-image .ops-v5-prod-table tbody .ops-v5-total td.ops-v5-total-navy { background:#06345c!important;color:#fff!important; }
 #ops-report-image .ops-v5-prod-table tbody .ops-v5-total td.ops-v5-total-blue { background:#076bb9!important;color:#fff!important; }
 #ops-report-image .ops-v5-prod-table tbody .ops-v5-total td.ops-v5-total-green { background:#008678!important;color:#fff!important; }
+        #ops-report-image .ops-v5-prod-table tbody .ops-v5-daily-total td { height:44px!important; font-size:15px!important; }
 #ops-report-image .ops-v5-detail-table tbody tr { min-height:30px!important; }
 #ops-report-image .ops-v5-detail-table tbody td { padding:6px 5px!important; font-size:13.5px!important; }
 #ops-report-image .ops-v5-detail-table tbody .ops-v5-group-start td { border-top:2px solid #78b2da!important; }
@@ -204,7 +216,7 @@
 #ops-report-image .ops-v5-issue strong { color:#d51627!important; }
 #ops-report-image .ops-v5-note div, #ops-report-image .ops-v5-issue div { background-color:transparent!important; font-size:12.5px!important; font-weight:600!important; line-height:1.3!important; padding-left:4px!important; }
 #ops-report-image .ops-v5-footer { position:relative!important; width:1030px!important; height:70px!important; background-color:#07294d!important; }
-/* Mencegah elemen dekorasi dari tema lain memengaruhi header. */
+
 #ops-report-image.ops-v5 .ops-v5-hero::before,
 #ops-report-image.ops-v5 .ops-v5-hero::after,
 #ops-report-image.ops-v5 .ops-v5-date-text::before,
@@ -213,12 +225,12 @@
 #ops-report-image.ops-v5 .ops-v5-shift-text::after { content:none!important; display:none!important; }
 @media print { #ops-report-image.ops-v5 { -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; } }
 
-/* V5.2 — Hanya angka Ritasi OB/MUD (termasuk angka Total) berwarna hitam.
-   Header "Ritasi" tetap putih seperti desain asli. */
-/* #ops-report-image.ops-v5 .ops-v5-prod-table tbody td.ops-v5-ritasi-value {
-    color:#000000!important;
-} */
-/* Priority lebih tinggi daripada warna default sel tabel. */
+
+
+
+
+
+
 #ops-report-image.ops-v5 .ops-v5-detail-table tbody td.ops-v5-text-red {
     color: #d60000 !important;
     font-weight: 800 !important;

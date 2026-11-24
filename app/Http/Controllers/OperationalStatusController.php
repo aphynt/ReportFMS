@@ -152,24 +152,24 @@ class OperationalStatusController extends Controller
             }
         }
 
-        /*
-         * Keterangan per jam tidak lagi bergantung pada report jam tersebut
-         * harus pernah di-Draft. Setiap payload history menyimpan seluruh baris
-         * jam yang terlihat pada form, sehingga keterangan yang diisi untuk
-         * 22:00 / 23:00 ketika sedang berada di 01:00 tetap dapat dibaca lagi.
-         */
+
+
+
+
+
+
         $savedRemarks = $this->historicalHourlyRemarks($latestShiftHistories);
 
-        /*
-         * DASHBOARD.PRODUCTION_PER_HOUR dapat berganti snapshot setelah lewat
-         * tengah malam. Akibatnya snapshot 01:00 kadang tidak membawa kembali
-         * baris 22:00 / 23:00 dari tanggal sebelumnya.
-         *
-         * Untuk tampilan Form, actual per jam dibangun ulang langsung dari
-         * FOCUS.PRD_RITATION berdasarkan OPR_REPORTTIME untuk seluruh shift
-         * sampai jam yang sedang dipilih. Dengan demikian user tidak perlu
-         * membuka dan Draft satu per satu setiap jam.
-         */
+
+
+
+
+
+
+
+
+
+
         $hourly = $this->completeHourlyRowsForForm(
             $hourly,
             $reportDate,
@@ -196,7 +196,7 @@ class OperationalStatusController extends Controller
                     'MATERIAL' => $row['material'] ?? $this->inferMaterial($row),
                     'DISTANCE_ACTUAL' => (float)($row['distance_actual'] ?? 0),
                     'DT_ACTUAL' => (int)($row['dt_actual'] ?? 0),
-                    // Koreksi HD berlaku hanya untuk slot history ini.
+
                     'DT_ACTUAL_ASSIGNMENT' => (int)($row['dt_actual_assignment'] ?? $row['dt_actual'] ?? 0),
                     'DT_PLAN' => $row['dt_plan'] ?? null,
                     'TRIP_ACTUAL' => (int)($row['trip_actual'] ?? 0),
@@ -264,9 +264,9 @@ class OperationalStatusController extends Controller
                     ? (float)$rit->HAUL_DISTANCE
                     : ((float)($row->AVG_RIT_CYCLEDISTANCE ?? 0) / 1000);
 
-                // Material EX ditentukan dari LOD_MAT_ID transaksi yang benar-benar terjadi.
-                // Satu EX dapat memiliki campuran OB/MD; untuk baris EX tunggal gunakan
-                // material terbanyak. REKAP PER JAM di bawah tetap menghitung OB/MD terpisah.
+
+
+
                 $obTripCount = (int)($rit->OB_TRIP_COUNT ?? 0);
                 $mudTripCount = (int)($rit->MUD_TRIP_COUNT ?? 0);
                 if ($obTripCount > 0 || $mudTripCount > 0) {
@@ -276,21 +276,21 @@ class OperationalStatusController extends Controller
                     $row->MATERIAL = Str::contains($disposal, ['MUD', 'LUMPUR']) ? 'MUD' : 'OB';
                 }
                 $row->DISTANCE_ACTUAL = round($distance, 2);
-                // Jam baru selalu mulai dari jumlah HD assignment, bukan
-                // koreksi manual yang disimpan pada jam sebelumnya.
+
+
                 $row->DT_ACTUAL = (int)($row->NUNIT ?? $rit->HD_ACTUAL ?? 0);
                 $row->DT_ACTUAL_ASSIGNMENT = $row->DT_ACTUAL;
                 $row->TRIP_ACTUAL = (int)($rit->TRIP_ACTUAL ?? 0);
-                // Selanjutnya PDTY_ACTUAL disinkronkan dari hasil COUNT(*) per EX,
-                // LOD_MAT_ID dan interval jam, bukan dari CAPACITY / RIT_VOLUME.
-                // Nilai final P.DTY Actual akan diisi dari procedure hourly.
-                // Jangan hitung Actual dari Trip x 42/30.
+
+
+
+
                 $row->PDTY_ACTUAL = 0;
                 $row->PLAN_REFERENCE = $plan ? (float)$plan->pln_val : null;
                 $row->DT_PLAN = null;
                 $row->TRIP_PLAN = null;
                 $row->PDTY_PLAN = null;
-                // EQU_GROUPID diambil dari REALTIME.MATCHING_FLEET.
+
                 $row->WD_STATUS = null;
                 $row->REMARK = null;
 
@@ -323,16 +323,16 @@ class OperationalStatusController extends Controller
             }
         }
 
-        // Sinkronkan Ritasi Actual per EX, termasuk saat membuka history lama.
-        // Data manual (plan, W/D, remark) tetap diambil dari payload history.
-        // Sumber: PRD_RITATION.OPR_REPORTTIME dengan interval [start, end).
+
+
+
         $actualByExMaterial = $this->actualTripsByExMaterialForWindow(
             $startDateTimeCarbon,
             $endDateTimeCarbon
         );
 
-        // Productivity EXCA: gunakan sumber yang sama dengan halaman production.ex.
-        // PRODUCTION = Prty Actual, PLAN_PRODUCTION = Prty Plan.
+
+
         $productivityByEx = $this->operationalStatusActualPerExForHour(
             $reportDate,
             $shiftNo,
@@ -343,8 +343,8 @@ class OperationalStatusController extends Controller
             $stats = $actualByExMaterial[$loaderId] ?? [];
             $obTrip = (int)($stats['OB']['trips'] ?? 0);
             $mudTrip = (int)($stats['MUD']['trips'] ?? 0);
-            // Ambil jarak rata-rata aktual dari ritasi FOCUS pada slot terpilih,
-            // tanpa mengambil jarak history jam sebelumnya.
+
+
             $distanceMeters = (float)($stats['OB']['haul_meters_valid'] ?? 0)
                 + (float)($stats['MUD']['haul_meters_valid'] ?? 0);
             $distanceCount = (int)($stats['OB']['haul_count_valid'] ?? 0)
@@ -353,21 +353,21 @@ class OperationalStatusController extends Controller
                 $row->DISTANCE_ACTUAL = round($distanceMeters / $distanceCount / 1000.0, 2);
             }
             $row->TRIP_ACTUAL = $obTrip + $mudTrip;
-            // Satu baris Form per EX: pilih material dominan berdasarkan transaksi.
-            // Jika campuran OB+MD, report-image menampilkan dua baris dari snapshot.
+
+
             if ($obTrip + $mudTrip > 0) {
                 $row->MATERIAL = $mudTrip > $obTrip ? 'MUD' : 'OB';
             }
             $productivity = $productivityByEx[$loaderId][$row->MATERIAL] ?? null;
 
-            // P.DTY Actual hanya berasal dari procedure hourly.
-            // Jika tidak ada hasil, nilainya 0; tidak ada fallback Trip x 42/30.
+
+
             $row->PDTY_ACTUAL = $productivity
                 ? (int) round((float)($productivity['actual'] ?? 0))
                 : 0;
 
-            // Gunakan target Equipment Type sebagai default, tetapi pertahankan
-            // P.DTY Plan yang pernah disimpan pada history (termasuk nilai 0).
+
+
             if (!is_numeric($row->PDTY_PLAN ?? null)) {
                 $row->PDTY_PLAN = $this->equipmentProductivityPlan($row->EQU_GROUPID ?? null);
             }
@@ -375,9 +375,9 @@ class OperationalStatusController extends Controller
             return $row;
         });
 
-        // Unit yang baru mulai ritasi dalam jam ini mungkin belum masuk MATCHING_FLEET,
-        // atau belum ada pada details history lama. Tetap sediakan baris FORM agar CCR
-        // bisa mengisi Area, Plan, W/D, dan keterangan sebelum gambar dikirim ke WA.
+
+
+
         $knownLoaders = $details->mapWithKeys(function ($row) {
             $loaderId = $this->normalizeReportLoaderId($row->VHC_ID ?? '');
             return $loaderId !== '' ? [$loaderId => true] : [];
@@ -389,8 +389,8 @@ class OperationalStatusController extends Controller
                 return $key !== '' ? [$key => $detail] : [];
             });
 
-        // Saat mengedit slot lama, transaksi yang tiba terlambat tetap ditambahkan
-        // ke form; angka snapshot resmi akan diperbarui setelah CCR menekan Simpan.
+
+
         foreach ($actualByExMaterial as $rawLoaderId => $materials) {
             $loaderId = $this->normalizeReportLoaderId($rawLoaderId);
             if ($loaderId === '' || $loaderId === '__UNASSIGNED__' || isset($knownLoaders[$loaderId])) {
@@ -444,7 +444,7 @@ class OperationalStatusController extends Controller
             $knownLoaders[$loaderId] = true;
         }
 
-        // Resolusi tipe dari fleet atau hasil procedure; history lama tetap bisa terbaca.
+
         $equipmentGroups = $this->equipmentGroupsByLoader();
         $details = $details->map(function ($row) use ($equipmentGroups, $productivityByEx, $history) {
             $loaderId = $this->normalizeReportLoaderId($row->VHC_ID ?? '');
@@ -458,12 +458,12 @@ class OperationalStatusController extends Controller
                 }
             }
             $row->EQU_GROUPID = $type;
-            // Prioritas P.DTY Plan:
-            // 1. Edit history: pertahankan nilai manual dari laporan tersebut.
-            // 2. Jam baru + tipe dengan target (2500/2600/2000): gunakan target tipe,
-            //    BUKAN plan dari history sebelumnya.
-            // 3. Jam baru + tipe tanpa target (misalnya HT yang tidak terpetakan):
-            //    gunakan plan terakhir dari history sebelumnya, jika tersedia.
+
+
+
+
+
+
             $typePlan = $this->equipmentProductivityPlan($type);
             if ($history) {
                 if (!is_numeric($row->PDTY_PLAN ?? null)) {
@@ -471,12 +471,12 @@ class OperationalStatusController extends Controller
                 }
             } elseif ($typePlan !== null) {
                 $row->PDTY_PLAN = $typePlan;
-            } // Jika tidak ada target tipe, nilai carry history tetap dipertahankan.
+            }
             return $row;
         });
 
-        // Pertahankan hanya satu entri per EX; jangan gandakan baris dari fleet
-        // realtime dan transaksi historis (mis. EX277 ketika baru operasi).
+
+
         $details = $details->unique(function ($row) {
             return $this->normalizeReportLoaderId($row->VHC_ID ?? '');
         })->sort(function ($a, $b) {
@@ -557,7 +557,7 @@ class OperationalStatusController extends Controller
             'production_mud' => (float)($currentProduction->PRODUCTION_MD ?? 0),
         ];
 
-        // Penanda izin edit Actual HD berasal dari kolom HD_DRAFT_EDITABLE.
+
         $canEditActualHd = $history
             && strtolower((string)$history->STATUS) === 'draft'
             && (int)($history->HD_DRAFT_EDITABLE ?? 0) === 1;
@@ -607,8 +607,8 @@ class OperationalStatusController extends Controller
         $previousPayload = $editingHistory
             ? (json_decode($editingHistory->PAYLOAD_JSON, true) ?: [])
             : [];
-        // Jangan percaya flag dari hidden input. Gunakan kolom database
-        // HD_DRAFT_EDITABLE dan STATUS yang tersimpan sebagai sumber izin edit.
+
+
         $canEditActualHd = $editingHistory
             && strtolower((string)$editingHistory->STATUS) === 'draft'
             && (int)($editingHistory->HD_DRAFT_EDITABLE ?? 0) === 1;
@@ -618,8 +618,8 @@ class OperationalStatusController extends Controller
                 return $loaderId !== '' ? [$loaderId => $detail] : [];
             });
 
-        // Draft pertama harus memakai assignment server, bukan angka Actual HD
-        // yang dimanipulasi dari browser sebelum status Draft tersedia.
+
+
         $assignmentHd = [];
         if (!$editingHistory) {
             $fleetAssignments = DB::connection('focus_reporting')
@@ -669,8 +669,8 @@ class OperationalStatusController extends Controller
             ->values()
             ->all();
 
-        // Simpan satu snapshot resmi per jam. Nilai ini TIDAK berubah ketika
-        // ritasi baru masuk setelah laporan disimpan, sampai report di-edit dan disimpan lagi.
+
+
         $slotStart = Carbon::createFromFormat(
             'Y-m-d H:i',
             $request->report_date.' '.$request->hour_start,
@@ -680,8 +680,8 @@ class OperationalStatusController extends Controller
             $slotStart->addDay();
         }
         $slotEnd = $slotStart->copy()->addHour();
-        // Ambil satu hasil agregasi untuk per EX dan total jam sekaligus,
-        // supaya saat snapshot dibuat, jumlah di bagian atas dan bawah identik.
+
+
         $snapshotByExMaterial = $this->actualTripsByExMaterialForWindow($slotStart, $slotEnd);
 
         $productivitySnapshot = $this->operationalStatusActualPerExForHour(
@@ -696,8 +696,8 @@ class OperationalStatusController extends Controller
             $mudTrips += (int)($materials['MUD']['trips'] ?? 0);
         }
 
-        // Nilai readonly/hidden di Form bisa berasal dari browser yang masih lama.
-        // Hitung ulang di server agar snapshot selalu sesuai query yang sama.
+
+
         $submittedDetails = collect($request->input('details', []))
             ->map(function ($detail) use (
                 $snapshotByExMaterial, $productivitySnapshot, $editingHistory,
@@ -717,12 +717,12 @@ class OperationalStatusController extends Controller
                 $detail['material'] = $material;
                 $detail['trip_actual'] = $ob + $mud;
                 if (!$editingHistory) {
-                    // Sebelum Draft pertama: selalu nilai assignment asli.
+
                     $detail['dt_actual'] = $defaultHd;
                     $detail['dt_actual_assignment'] = $defaultHd;
                     $detail['dt_actual_focus'] = $focusHd;
                 } elseif (!$canEditActualHd) {
-                    // Status sent: angka HD tidak boleh diubah, termasuk via POST.
+
                     $lockedHd = (int)($previous['dt_actual'] ?? $defaultHd);
                     if ((int)$detail['dt_actual'] !== $lockedHd) {
                         throw ValidationException::withMessages([
@@ -733,7 +733,7 @@ class OperationalStatusController extends Controller
                     $detail['dt_actual_assignment'] = (int)($previous['dt_actual_assignment'] ?? $lockedHd);
                     $detail['dt_actual_focus'] = (int)($previous['dt_actual_focus'] ?? $focusHd);
                 } else {
-                    // Hanya edit history berstatus Draft yang menerima koreksi.
+
                     $detail['dt_actual'] = (int)$detail['dt_actual'];
                     $detail['dt_actual_assignment'] = (int)($previous['dt_actual_assignment']
                         ?? $previous['dt_actual'] ?? $defaultHd);
@@ -742,13 +742,13 @@ class OperationalStatusController extends Controller
 
                 $productivity = $productivitySnapshot[$loaderId][$material] ?? null;
 
-                // Actual hanya dari procedure hourly; tidak ada fallback Trip x 42/30.
+
                 $detail['pdty_actual'] = $productivity
                     ? (int) round((float)($productivity['actual'] ?? 0))
                     : 0;
 
-                // Equipment Type menentukan nilai default P.DTY Plan.
-                // User boleh mengubah nilai target; nilai manual disimpan di snapshot.
+
+
                 $equipmentGroup = $equipmentGroups[$loaderId] ?? ($previous['equ_groupid'] ?? null);
                 if ($this->equipmentProductivityPlan($equipmentGroup) === null) {
                     foreach (($productivitySnapshot[$loaderId] ?? []) as $data) {
@@ -849,7 +849,7 @@ class OperationalStatusController extends Controller
                 $history->SHIFT_NO = (int)$request->shift_no;
                 $history->HOUR_START = $request->hour_start;
                 $history->HOUR_END = $request->hour_end;
-                // Jangan membuka kembali status sent ketika field lain disimpan.
+
                 $history->PAYLOAD_JSON = json_encode(
                     $request->except('_token', 'HD_DRAFT_EDITABLE', 'hd_draft_editable'),
                     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
@@ -895,6 +895,7 @@ class OperationalStatusController extends Controller
                 'CREATED_BY' => optional(Auth::user())->name ?? optional(Auth::user())->nik ?? null,
                 'IS_ACTIVE' => 1,
             ]);
+
 
             $created->HD_DRAFT_EDITABLE = 1;
             $created->save();
@@ -948,6 +949,7 @@ class OperationalStatusController extends Controller
             ->values();
 
         $rows = $this->sortHistories($rows, $shiftNo)->map(fn($row) => [
+
             'id' => (string)$row->ID,
             'hour_start' => substr($row->HOUR_START, 0, 5),
             'hour_end' => substr($row->HOUR_END, 0, 5),
@@ -1053,6 +1055,7 @@ class OperationalStatusController extends Controller
             }
 
             try {
+
                 (new OperationalStatusHistory())->getConnection()->transaction(function () use ($histories) {
                     $sentHistories = OperationalStatusHistory::whereIn('ID', $histories->pluck('ID'))
                         ->where('IS_ACTIVE', 1)
@@ -1069,6 +1072,7 @@ class OperationalStatusController extends Controller
                 });
             } catch (\Throwable $e) {
                 report($e);
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Gambar terkirim ke WhatsApp, tetapi penguncian status gagal. Hubungi admin.',
@@ -1220,6 +1224,11 @@ class OperationalStatusController extends Controller
                     continue;
                 }
 
+
+
+
+
+
                 $remarks[$hourKey] = trim((string)($item['remark'] ?? ''));
             }
         }
@@ -1259,6 +1268,8 @@ class OperationalStatusController extends Controller
 
             $obTrips = (int)($actualByHour[$hourKey]['OB'] ?? 0);
             $mudTrips = (int)($actualByHour[$hourKey]['MUD'] ?? 0);
+
+
 
             $hourlyProductivity = $this->operationalStatusActualPerExForHour(
                 $reportDate,
@@ -1373,6 +1384,10 @@ class OperationalStatusController extends Controller
         return $ratio > 0 && $ratio <= 35.5 ? 'MUD' : 'OB';
     }
 
+
+
+
+
     private function hourlyAverageObDistance(string $reportDate, int $shiftNo): array
     {
         return DB::connection('focus')
@@ -1393,16 +1408,43 @@ class OperationalStatusController extends Controller
             ->all();
     }
 
+
+
+
     private function normalizeLoaderId($loaderId): string
     {
         return preg_replace('/\s+/', '', strtoupper(trim((string)$loaderId)));
     }
+
+
+
 
     private function normalizeReportLoaderId($loaderId): string
     {
         $id = $this->normalizeLoaderId($loaderId);
         return preg_match('/^[0-9]+$/', $id) ? 'EX'.$id : $id;
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private function equipmentProductivityPlan($equipmentGroup): ?int
     {
@@ -1411,13 +1453,18 @@ class OperationalStatusController extends Controller
             return null;
         }
 
-        // Mendukung EQU_GROUPID berupa HT2500, PC2000-8, 2500, dsb.
+
         if (preg_match('/(?:^|[^0-9])(2500|2600|2000)(?:[^0-9]|$)/', $type, $match)) {
-            return ['2500' => 840, '2600' => 924, '2000' => 600][$match[1]];
+            return [
+                '2500' => 840,
+                '2600' => 924,
+                '2000' => 600,
+            ][$match[1]];
         }
 
         return null;
     }
+
 
     private function equipmentGroupsByLoader(): array
     {
@@ -1507,6 +1554,8 @@ class OperationalStatusController extends Controller
             $byEx[$loaderId][$material]['hd'] =
                 (int)($byEx[$loaderId][$material]['hd'] ?? 0) + (int)$record->HD_ACTUAL;
 
+
+
             $byEx[$loaderId][$material]['haul_meters_valid'] =
                 (float)($byEx[$loaderId][$material]['haul_meters_valid'] ?? 0) + (float)($record->HAUL_METERS_VALID ?? 0);
             $byEx[$loaderId][$material]['haul_count_valid'] =
@@ -1536,6 +1585,15 @@ class OperationalStatusController extends Controller
                 return $counts;
             }, []);
     }
+
+
+
+
+
+
+
+
+
 
     private function actualTripTotalsByHour(
         string $reportDate,
@@ -1573,6 +1631,14 @@ class OperationalStatusController extends Controller
         return $totals;
     }
 
+
+
+
+
+
+
+
+
     private function actualHdTotalsByHour(string $reportDate, int $shiftNo): array
     {
         $start = Carbon::createFromFormat(
@@ -1603,6 +1669,114 @@ class OperationalStatusController extends Controller
         return $result;
     }
 
+
+
+
+
+
+    private function actualDailyTotals(string $reportDate): array
+    {
+        $start = Carbon::createFromFormat('Y-m-d H:i', $reportDate.' 07:00', 'Asia/Makassar');
+        $end = $start->copy()->addDay();
+
+        $dailyHistories = OperationalStatusHistory::where('IS_ACTIVE', 1)
+            ->whereDate('REPORT_DATE', $reportDate)
+            ->whereIn('SHIFT_NO', [6, 7])
+            ->orderByDesc('UPDATED_AT')
+            ->orderByDesc('ID')
+            ->get()
+            ->groupBy(fn($row) => substr((string)$row->HOUR_START, 0, 2));
+
+        $dayTrips = $this->actualTripTotalsByHour($reportDate, 6, collect());
+        $nightTrips = $this->actualTripTotalsByHour($reportDate, 7, collect());
+        $dayHd = $this->actualHdTotalsByHour($reportDate, 6);
+        $nightHd = $this->actualHdTotalsByHour($reportDate, 7);
+        $dayDistance = $this->hourlyAverageObDistance($reportDate, 6);
+        $nightDistance = $this->hourlyAverageObDistance($reportDate, 7);
+
+        $hourlyHd = ['ob' => [], 'mud' => []];
+        $hourlyDistance = [];
+        $totals = [
+            'start' => $start->format('Y-m-d H:i:s'),
+            'end' => $end->copy()->subSecond()->format('Y-m-d H:i:s'),
+            'avg_distance_ob' => 0,
+            'ob_hd' => 0,
+            'ob_trip' => 0,
+            'ob_volume' => 0,
+            'mud_hd' => 0,
+            'mud_trip' => 0,
+            'mud_volume' => 0,
+        ];
+
+        for ($position = 0; $position < 24; $position++) {
+            $hour = (7 + $position) % 24;
+            $hourKey = str_pad($hour, 2, '0', STR_PAD_LEFT);
+            $shiftNoForHour = $hour >= 7 && $hour < 19 ? 6 : 7;
+            $tripSource = $shiftNoForHour === 6 ? $dayTrips : $nightTrips;
+            $hdSource = $shiftNoForHour === 6 ? $dayHd : $nightHd;
+            $distanceSource = $shiftNoForHour === 6 ? $dayDistance : $nightDistance;
+            $history = $dailyHistories->get($hourKey, collect())->first();
+            $adjustments = ['OB' => 0, 'MUD' => 0];
+
+            if ($history) {
+                $payload = json_decode($history->PAYLOAD_JSON, true) ?: [];
+                foreach ($payload['details'] ?? [] as $detail) {
+                    if (!isset($detail['dt_actual_assignment'], $detail['dt_actual_focus'])
+                        || !is_numeric($detail['dt_actual_assignment'])
+                        || !is_numeric($detail['dt_actual_focus'])
+                        || !is_numeric($detail['dt_actual'] ?? null)
+                        || (int)$detail['dt_actual'] === (int)$detail['dt_actual_assignment']) {
+                        continue;
+                    }
+                    $material = $this->inferMaterial($detail);
+                    $adjustments[$material] += (int)$detail['dt_actual'] - (int)$detail['dt_actual_focus'];
+                }
+            }
+
+            $distance = (float)($distanceSource[$hourKey] ?? 0);
+            if ($distance > 0) {
+                $hourlyDistance[] = $distance;
+            }
+
+            $totals['ob_trip'] += (int)($tripSource[$hourKey]['OB'] ?? 0);
+            $totals['mud_trip'] += (int)($tripSource[$hourKey]['MUD'] ?? 0);
+
+            $obHd = max(0, (int)($hdSource[$hourKey]['OB'] ?? 0) + $adjustments['OB']);
+            $mudHd = max(0, (int)($hdSource[$hourKey]['MUD'] ?? 0) + $adjustments['MUD']);
+
+            if ($obHd > 0) {
+                $hourlyHd['ob'][] = $obHd;
+            }
+            if ($mudHd > 0) {
+                $hourlyHd['mud'][] = $mudHd;
+            }
+
+            $hourlyProductivity = $this->operationalStatusActualPerExForHour($reportDate, $shiftNoForHour, $hour);
+            $obVolume = collect($hourlyProductivity)->sum(
+                fn($materials) => (float)($materials['OB']['actual'] ?? 0)
+            );
+            $mudVolume = collect($hourlyProductivity)->sum(
+                fn($materials) => (float)($materials['MUD']['actual'] ?? 0)
+            );
+
+            $totals['ob_volume'] += (int)round($obVolume);
+            $totals['mud_volume'] += (int)round($mudVolume);
+        }
+
+        $totals['avg_distance_ob'] = count($hourlyDistance) > 0
+            ? round(array_sum($hourlyDistance) / count($hourlyDistance), 2)
+            : 0;
+
+        foreach (['ob', 'mud'] as $prefix) {
+            $values = $hourlyHd[$prefix];
+            $totals[$prefix.'_hd'] = count($values) > 0
+                ? (int)round(array_sum($values) / count($values))
+                : 0;
+        }
+
+        return $totals;
+    }
+
     private function buildReportData($rows, bool $includeSummary): array
     {
         $first = $rows->first();
@@ -1610,6 +1784,7 @@ class OperationalStatusController extends Controller
         $shiftNo = (int)$first->SHIFT_NO;
         $reportDate = Carbon::parse($first->REPORT_DATE)->format('Y-m-d');
         $avgDistanceObByHour = $this->hourlyAverageObDistance($reportDate, $shiftNo);
+
 
         $hdAktualByHour = $this->actualHdTotalsByHour($reportDate, $shiftNo);
         $hdAdjustmentsByHour = [];
@@ -1630,6 +1805,9 @@ class OperationalStatusController extends Controller
             }
             $hdAdjustmentsByHour[$hourKey] = $adjustments;
         }
+
+
+
 
         $actualTripTotals = $this->actualTripTotalsByHour($reportDate, $shiftNo, $rows);
         $hourlyRows = [];
@@ -1652,6 +1830,7 @@ class OperationalStatusController extends Controller
             $obTrip = (int)($actualTripTotals[$hourKey]['OB'] ?? 0);
             $mudTrip = (int)($actualTripTotals[$hourKey]['MUD'] ?? 0);
             $nextHour = ($hour + 1) % 24;
+
 
             $hourlyProductivity = $this->operationalStatusActualPerExForHour(
                 $reportDate,
@@ -1683,6 +1862,7 @@ class OperationalStatusController extends Controller
 
         $lastPayload = json_decode($last->PAYLOAD_JSON, true) ?: [];
 
+
         $savedActualHdForLastHour = [];
         foreach ($lastPayload['details'] ?? [] as $detail) {
             $loaderId = $this->normalizeReportLoaderId($detail['vhc_id'] ?? '');
@@ -1691,6 +1871,9 @@ class OperationalStatusController extends Controller
                 $savedActualHdForLastHour[$loaderId] = max(0, (int)$detail['dt_actual']);
             }
         }
+
+
+
 
         $lastHourStart = substr((string) $last->HOUR_START, 0, 5);
         $lastSlotStart = Carbon::createFromFormat(
@@ -1703,6 +1886,8 @@ class OperationalStatusController extends Controller
         }
         $lastSlotEnd = $lastSlotStart->copy()->addHour();
 
+
+
         $snapshotDetails = $this->actualTripsByExMaterialForWindow($lastSlotStart, $lastSlotEnd);
 
         $productivityByEx = $this->operationalStatusActualPerExForHour(
@@ -1710,6 +1895,8 @@ class OperationalStatusController extends Controller
             $shiftNo,
             (int)$lastSlotStart->format('H')
         );
+
+
 
         $activeLoaders = [];
         foreach ($snapshotDetails as $rawLoaderId => $materials) {
@@ -1733,6 +1920,9 @@ class OperationalStatusController extends Controller
                     (int)($activeLoaders[$loaderId][$material]['haul_count_valid'] ?? 0) + (int)($source['haul_count_valid'] ?? 0);
             }
         }
+
+
+
 
         $metadataByLoader = [];
         $addMetadata = function (array $payload) use (&$metadataByLoader): void {
@@ -1762,6 +1952,7 @@ class OperationalStatusController extends Controller
         $missingMetadata = array_diff(array_keys($activeLoaders), array_keys($metadataByLoader));
         if (count($missingMetadata) > 0) {
 
+
             $cursor = $lastSlotStart->copy();
             for ($attempt = 0; $attempt < 6 && count($missingMetadata) > 0; $attempt++) {
                 $previous = $this->latestCarryHistoryBefore($cursor);
@@ -1786,6 +1977,8 @@ class OperationalStatusController extends Controller
             }
         }
 
+
+
         $loaderOrder = array_values(array_unique(array_merge(
             array_keys($metadataByLoader),
             array_keys($activeLoaders)
@@ -1801,6 +1994,8 @@ class OperationalStatusController extends Controller
                 'MUD' => (int)($materials['MUD']['hd'] ?? 0),
             ];
             if (array_key_exists($loaderId, $savedActualHdForLastHour)) {
+
+
                 $obWeight = $hdByMaterial['OB'] + $hdByMaterial['MUD'] > 0
                     ? $hdByMaterial['OB']
                     : (int)($materials['OB']['trips'] ?? 0);
@@ -1832,6 +2027,8 @@ class OperationalStatusController extends Controller
                 if ($trips <= 0) {
                     continue;
                 }
+
+
 
                 $validDistanceCount = (int)($materials[$material]['haul_count_valid'] ?? 0);
                 $actualDistanceKm = $validDistanceCount > 0
@@ -1925,6 +2122,10 @@ class OperationalStatusController extends Controller
             'mud_volume' => $hourlyCollection->sum('mud_volume'),
         ];
 
+
+
+        $dailyTotals = $this->actualDailyTotals($reportDate);
+
         return [
             'report_date' => Carbon::parse($first->REPORT_DATE)->format('Y-m-d'),
             'date_label' => strtoupper(Carbon::parse($first->REPORT_DATE)->locale('id')->translatedFormat('d F Y')),
@@ -1935,6 +2136,7 @@ class OperationalStatusController extends Controller
             'production_data_source' => 'FOCUS_PRD_RITATION_LIVE',
             'hourly' => $hourlyRows,
             'totals' => $totals,
+            'daily_totals' => $dailyTotals,
             'details' => $detailRows,
             'units' => $units,
             'operators' => $operators,
