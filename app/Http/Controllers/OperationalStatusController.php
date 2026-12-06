@@ -328,7 +328,9 @@ class OperationalStatusController extends Controller
 
         $actualByExMaterial = $this->actualTripsByExMaterialForWindow(
             $startDateTimeCarbon,
-            $endDateTimeCarbon
+            $endDateTimeCarbon,
+            $reportDate,
+            $shiftNo
         );
 
 
@@ -682,7 +684,12 @@ class OperationalStatusController extends Controller
         $slotEnd = $slotStart->copy()->addHour();
 
 
-        $snapshotByExMaterial = $this->actualTripsByExMaterialForWindow($slotStart, $slotEnd);
+        $snapshotByExMaterial = $this->actualTripsByExMaterialForWindow(
+            $slotStart,
+            $slotEnd,
+            $request->report_date,
+            $shiftNo
+        );
 
         $productivitySnapshot = $this->operationalStatusActualPerExForHour(
             $request->report_date,
@@ -1527,7 +1534,12 @@ class OperationalStatusController extends Controller
         return $result;
     }
 
-    private function actualTripsByExMaterialForWindow(Carbon $start, Carbon $end): array
+    private function actualTripsByExMaterialForWindow(
+        Carbon $start,
+        Carbon $end,
+        string $reportDate,
+        int $shiftNo
+    ): array
     {
         $records = DB::connection('focus')
             ->table('dbo.PRD_RITATION')
@@ -1539,6 +1551,10 @@ class OperationalStatusController extends Controller
             ->selectRaw('SUM(CASE WHEN RIT_HAULDISTANCE >= 500 THEN 1 ELSE 0 END) AS HAUL_COUNT_VALID')
             ->where('OPR_REPORTTIME', '>=', $start->format('Y-m-d H:i:s'))
             ->where('OPR_REPORTTIME', '<', $end->format('Y-m-d H:i:s'))
+            ->where('OPR_SHIFTDATE', $reportDate)
+            ->where('OPR_SHIFTNO', $shiftNo)
+            ->whereNotNull('LOD_LOADERID')
+            ->whereRaw("LTRIM(RTRIM(LOD_LOADERID)) <> ''")
             ->whereRaw("UPPER(LTRIM(RTRIM(LOD_MAT_ID))) IN ('OB', 'MD')")
             ->groupBy('LOD_LOADERID')
             ->groupByRaw('UPPER(LTRIM(RTRIM(LOD_MAT_ID)))')
@@ -1888,7 +1904,12 @@ class OperationalStatusController extends Controller
 
 
 
-        $snapshotDetails = $this->actualTripsByExMaterialForWindow($lastSlotStart, $lastSlotEnd);
+        $snapshotDetails = $this->actualTripsByExMaterialForWindow(
+            $lastSlotStart,
+            $lastSlotEnd,
+            $reportDate,
+            $shiftNo
+        );
 
         $productivityByEx = $this->operationalStatusActualPerExForHour(
             $reportDate,
